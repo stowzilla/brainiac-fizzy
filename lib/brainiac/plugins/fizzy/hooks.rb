@@ -365,7 +365,7 @@ module Brainiac
                                               source: :fizzy,
                                               source_context: { card_number: card_number, dispatched_at: Time.now },
                                               skip_column_move: true)
-            register_session("card-#{card_number}", pid, log_file: log_file, agent_name: agent_name)
+            register_session("card-#{card_number}", pid, log_file: log_file, agent_name: agent_name, title: card_title)
             LOG.info "[Fizzy] Dispatched #{agent_name} for UAT on card ##{card_number}" if defined?(LOG)
           rescue StandardError => e
             LOG.error "[Fizzy] Failed to dispatch UAT agent: #{e.message}" if defined?(LOG)
