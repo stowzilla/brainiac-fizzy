@@ -199,7 +199,7 @@ def dispatch_assigned_card(card_number:, card_internal_id:, title:, tags:, branc
                             source_context: { card_number: card_number, board_key: board_key, dispatched_at: Time.now },
                             cli_provider: cli_provider_override, profile: profile, env: agent_github_env,
                             explicit_model: explicit_model)
-  register_session(card_key, pid, log_file: log_file, supersede_key: card_key, agent_name: agent_name)
+  register_session(card_key, pid, log_file: log_file, supersede_key: card_key, agent_name: agent_name, title: title)
 
   Thread.new { move_card_to_column(card_number, "right_now", project_config: project_config, agent_name: agent_name, board_key: board_key) }
 

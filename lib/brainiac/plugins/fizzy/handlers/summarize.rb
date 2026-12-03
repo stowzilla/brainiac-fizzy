@@ -34,7 +34,7 @@ module Brainiac
             pid, log_file = dispatch_summarize_agent(card_number, card_title, branch, agent_name,
                                                      project_config, worktree_path,
                                                      overrides: work_item&.dig("overrides") || {})
-            register_session("card-#{card_number}-summarize", pid, log_file: log_file, agent_name: agent_name)
+            register_session("card-#{card_number}-summarize", pid, log_file: log_file, agent_name: agent_name, title: card_title)
 
             monitor_summarize_session(pid, card_number, agent_name, branch, repo_path, session_started_at,
                                       project_config)
