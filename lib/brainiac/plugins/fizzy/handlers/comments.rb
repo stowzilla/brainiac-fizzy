@@ -454,7 +454,7 @@ def dispatch_cross_agent_review(ctx, card_key:, card_number:, card_assigned_agen
   return [200, { status: "dispatch_failed", agent: ctx.agent_name, card: card_number }.to_json] unless pid
 
   register_session(card_key, pid, log_file: log_file, supersede_key: card_key, agent_name: ctx.agent_name,
-                                title: ctx.card_info&.dig("title") || ctx.eventable.dig("card", "title"))
+                                  title: ctx.card_info&.dig("title") || ctx.eventable.dig("card", "title"))
 
   [200, { status: "cross_agent_review", agent: ctx.agent_name, card_agent: card_assigned_agent,
           card: card_number, card_internal_id: ctx.card_internal_id,
@@ -612,7 +612,7 @@ def dispatch_followup_comment(ctx, card_key:, card_number:, work_dir:)
   return [200, { status: "dispatch_failed", agent: ctx.agent_name, card: card_number }.to_json] unless pid
 
   register_session(card_key, pid, log_file: log_file, supersede_key: card_key, agent_name: ctx.agent_name,
-                                title: ctx.card_info&.dig("title") || ctx.eventable.dig("card", "title"))
+                                  title: ctx.card_info&.dig("title") || ctx.eventable.dig("card", "title"))
 
   Thread.new do
     move_card_to_column(card_number, "right_now", project_config: ctx.project_config, agent_name: ctx.agent_name, board_key: ctx.board_key)
