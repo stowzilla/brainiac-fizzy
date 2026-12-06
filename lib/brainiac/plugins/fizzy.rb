@@ -131,6 +131,38 @@ module Brainiac
             end
           end
 
+          # Close the project's UAT cards after a production deploy that did not
+          # come through GitHub Actions (e.g. `belt deploy prod` from a laptop).
+          # Emits :production_deployed inside the server, exactly like the
+          # brainiac-github deploy handler, so the work-item map, worktree cleanup
+          # and notifications behave identically. Auth is handled server-wide by
+          # the `before "/api/*"` filter.
+          app.post "/api/fizzy/deployed/:project" do
+            content_type :json
+            project_key = params["project"]
+            project_config = PROJECTS[project_key]
+            halt 404, { error: "Unknown project: #{project_key}" }.to_json unless project_config
+
+            results = Brainiac.emit(:production_deployed, project_key: project_key, project_config: project_config)
+            closed = results.flatten.compact
+
+            if closed.any? && defined?(Brainiac::Plugins::Github::Notifications) &&
+               Brainiac::Plugins::Github::Notifications.respond_to?(:send_deploy)
+              begin
+                Brainiac::Plugins::Github::Notifications.send_deploy(project_key, closed)
+              rescue StandardError => e
+                LOG.warn "[Fizzy] Deploy notification failed: #{e.message}"
+              end
+            end
+            LOG.info "[Fizzy] Manual prod deploy for #{project_key} — closed #{closed.size} cards"
+
+            {
+              status: "ok",
+              project: project_key,
+              closed_cards: closed.map { |c| { number: c[:number], title: c[:title], url: c[:url] } }
+            }.to_json
+          end
+
           # Deployment API routes (if deployments are configured)
           return unless defined?(DEPLOYMENTS_CONFIG)
 

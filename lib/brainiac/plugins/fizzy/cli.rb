@@ -30,6 +30,8 @@ module Brainiac
               cmd_board(args)
             when "env"
               cmd_env(args)
+            when "deployed"
+              cmd_deployed(args)
             else
               print_help
             end
@@ -148,6 +150,92 @@ module Brainiac
               puts "  setup <card_number>   Configure + deploy an ephemeral Belt env for a"
               puts "                        card that was already worked (no agent dispatch)."
             end
+          end
+
+          # brainiac fizzy deployed [<project>]
+          #
+          # Tell the running server a production deploy happened (e.g. via
+          # `belt deploy prod`) so it closes the project's UAT cards. The close
+          # logic runs server-side; this only resolves the project and POSTs.
+          # Exits non-zero on failure so callers (belt) can detect it.
+          def cmd_deployed(args)
+            require "net/http"
+            require "uri"
+
+            project = args.shift
+            project = resolve_project_from_dir(Dir.pwd) if project.nil? || project.strip.empty?
+            if project.nil?
+              warn "✗ Could not determine project from #{Dir.pwd}."
+              warn "Usage: brainiac fizzy deployed [<project>]"
+              exit 1
+            end
+
+            server_url = detect_server_url
+            uri = URI("#{server_url}/api/fizzy/deployed/#{URI.encode_www_form_component(project)}")
+            begin
+              http = Net::HTTP.new(uri.host, uri.port)
+              http.use_ssl = uri.scheme == "https"
+              http.read_timeout = 300 # closing many cards + worktree cleanup can be slow
+              response = http.post(uri.path, "")
+              data = begin
+                JSON.parse(response.body)
+              rescue StandardError
+                {}
+              end
+            rescue StandardError => e
+              warn "Could not reach server at #{server_url}: #{e.message}"
+              warn "Is the server running? Check with: brainiac status"
+              exit 1
+            end
+
+            unless response.is_a?(Net::HTTPSuccess) && data["status"] == "ok"
+              warn "✗ Failed: #{data["error"] || data["reason"] || response.message}"
+              exit 1
+            end
+
+            cards = data["closed_cards"] || []
+            if cards.empty?
+              puts "No cards in UAT"
+            else
+              puts "✓ Closed #{cards.size} UAT card(s)"
+              cards.each { |c| puts "  ##{c["number"]} #{c["title"]}" }
+            end
+          end
+
+          # Map a directory to a project key by matching it against each
+          # project's repo_path. Handles subdirectories and git worktrees
+          # (via the worktree's git common dir). projects.json is a hash of
+          # project_key => { "repo_path" => ..., ... }.
+          def resolve_project_from_dir(dir)
+            projects = load_projects_config
+            candidates = [realpath_or_nil(dir)]
+            common = git_common_dir(dir)
+            candidates << File.dirname(common) if common && File.basename(common) == ".git"
+            candidates.compact!
+
+            candidates.each do |candidate|
+              roots = projects.filter_map do |key, cfg|
+                root = cfg.is_a?(Hash) && cfg["repo_path"] ? realpath_or_nil(cfg["repo_path"]) : nil
+                [key, root] if root && (candidate == root || candidate.start_with?("#{root}/"))
+              end
+              match = roots.max_by { |_key, root| root.length } # deepest repo wins
+              return match.first if match
+            end
+            nil
+          end
+
+          def realpath_or_nil(path)
+            File.realpath(File.expand_path(path.to_s))
+          rescue SystemCallError
+            nil
+          end
+
+          def git_common_dir(dir)
+            require "open3"
+            out, status = Open3.capture2("git", "-C", dir, "rev-parse", "--path-format=absolute", "--git-common-dir", err: File::NULL)
+            status.success? ? realpath_or_nil(out.strip) : nil
+          rescue SystemCallError
+            nil
           end
 
           def env_setup(args)
@@ -693,6 +781,8 @@ module Brainiac
                 board assign <project> <board_key>  Assign a project to a board
                 board columns <board_key>           Refresh columns for a board from Fizzy
                 env setup <card_number>             Set up an ephemeral Belt env for an already-worked card (no agent)
+                deployed [<project>]                Close the project's UAT cards after a prod deploy
+                                                    (project defaults to the one containing the current directory)
 
               Fizzy handles card assignment, comments, @mentions, cross-agent reviews,
               duplicate detection, and planning mode via webhooks.
@@ -726,7 +816,7 @@ module Brainiac
       # When called with args (the words typed so far after the plugin name),
       # returns context-sensitive completions for nested subcommands.
       def self.completions(args = [])
-        return %w[board config env setup status] if args.empty?
+        return %w[board config deployed env setup status] if args.empty?
 
         case args[0]
         when "board"
