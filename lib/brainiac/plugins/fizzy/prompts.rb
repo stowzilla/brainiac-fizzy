@@ -39,25 +39,35 @@ module Brainiac
           When writing your memory file for a Fizzy card session, include:
           - The original card scope/requirements
           - Any scope changes from comments
-          - Any card body edits detected during pre-post check
+          - Any card edits you were told about after a session
           - The current scope/focus as of this session
         PROMPT
 
-        PRE_POST_CHECK = <<~PROMPT
-          ## Pre-Post Comment Check (MANDATORY — do this BEFORE posting your comment)
+        # Sent when the card's title or body changed while the agent was working
+        # (see handlers/card_edits.rb). Replaces the old "re-fetch the card before you
+        # comment" instruction: the comparison is done by Brainiac, not by every session.
+        CARD_EDITED = <<~'PROMPT'
+          Fizzy card #{{CARD_NUMBER}} ("{{CARD_TITLE}}") was edited while your last session on it was running,
+          so that session finished without seeing the edit.
 
-          Re-fetch the card to see if anything changed while you were working:
+          **The card as you were given it:**
+          """
+          {{CARD_BEFORE}}
+          """
 
-          ```bash
-          fizzy card show {{CARD_NUMBER}} --jq '.data | {title, description, assignees: [.assignees[].name]}'
-          fizzy comment list --card {{CARD_NUMBER}} --jq '[.data[-5:] | .[] | {creator: .creator.name, body: .body.plain_text}]'
-          ```
+          **The card now:**
+          """
+          {{CARD_AFTER}}
+          """
 
-          Compare against the card context from the start of your session. Check for:
-          - Card body changes (new acceptance criteria, clarified scope)
-          - New comments (requirements changes, adjustments, new context)
+          Compare the two against the work you did.
+          - If the edit changes what the work should be (new acceptance criteria, a changed scope, a correction),
+            make the change in this worktree, commit and push, and post a short comment on the card saying what
+            you adjusted. Note the scope change in your memory file.
+          - If the edit doesn't affect your work (wording, formatting, something you already covered), end the
+            session without posting a comment. Nobody is waiting for a reply to this message.
 
-          If nothing changed, proceed normally.
+          **Response destination: a comment on Fizzy card #{{CARD_NUMBER}}, only if you changed something.**
         PROMPT
 
         CARD_ASSIGNED = <<~'PROMPT'

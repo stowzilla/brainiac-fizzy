@@ -65,6 +65,10 @@ module Brainiac
               if !found_comment &&
                  !ctx[:source_context]&.dig(:skip_summarize_redispatch)
                 dispatch_summarize_session(ctx)
+              elsif found_comment
+                # The agent finished normally. If the card was edited while it worked, wake it once
+                # with the before/after so it can adjust; otherwise nothing more happens.
+                CardEdits.redispatch_if_edited(ctx)
               end
 
               # Planning mode finalization
