@@ -14,18 +14,18 @@ module Brainiac
           - Only assign a fizzy card if it is currently unassigned and you are requested to work on it.
 
           ### Column Transitions
-          Brainiac handles column moves automatically — do NOT move cards between columns yourself.
+          Brainiac handles column moves automatically, so don't move cards between columns yourself.
           Cards move to "Right Now" when you're dispatched and to "Needs Review" when your session ends.
 
           ### Formatting
-          **Fizzy comments use HTML, NOT Markdown.** Use `<h2>`/`<h3>` for sections, `<p>` for paragraphs, `<ul><li>` for lists, `<pre data-language="ruby">` for code blocks, `<strong>` for emphasis, `<code>` for inline code. Never use markdown syntax in Fizzy comments.
+          **Fizzy comments use HTML, not Markdown.** Use `<h2>`/`<h3>` for sections, `<p>` for paragraphs, `<ul><li>` for lists, `<pre data-language="ruby">` for code blocks, `<strong>` for emphasis, `<code>` for inline code. Markdown syntax shows up as literal characters in Fizzy comments.
 
-          **CRITICAL — wrap EVERY paragraph in its own `<p>` tag.** Blank lines are not
+          **Wrap every paragraph in its own `<p>` tag.** Blank lines are not
           enough; raw line breaks collapse in HTML and your paragraphs squash into one
           unreadable block. Right: `<p>First point.</p><p>Second point.</p>`. Wrong: two
           lines separated by a blank line and no tags.
 
-          ### Screenshots (MANDATORY for UI changes)
+          ### Screenshots for UI changes
           If you touched any `.js`, `.jsx`, `.css`, or `.html` in a web app directory and `./scripts/screenshot-page.sh` exists, screenshot every affected page.
 
           ### Fizzy CLI Tips
@@ -35,7 +35,7 @@ module Brainiac
           - Use `--agent` flag for raw JSON data without envelope when parsing output
           - Retrieve full comment text: `fizzy comment show COMMENT_ID --card CARD_NUMBER`
 
-          ### Card Memory Discipline (CRITICAL for long-running cards)
+          ### Card Memory Discipline
           When writing your memory file for a Fizzy card session, include:
           - The original card scope/requirements
           - Any scope changes from comments
@@ -67,9 +67,9 @@ module Brainiac
           {{PR_TARGET_INSTRUCTION}}
 
           **Response destination: Post your response as a comment on Fizzy card #{{CARD_NUMBER}}.**
-          Your comment MUST include a concise summary of what you did.
+          Include a concise summary of what you did in your comment.
 
-          **MANDATORY: Always end your comment with a References block containing all three of the following:**
+          **End your comment with a References block containing all three of the following:**
           - The branch name
           - A link to the PR
           - A link to the live deployed ephemeral environment (if this card was deployed — check the card's [deploy] tag / deployment; if not deployed, state "Not deployed")
@@ -90,8 +90,8 @@ module Brainiac
           {{COMMENT_BODY}}
           """
 
-          **Your task:** This comment is your PRIMARY focus. What the user says HERE takes priority.
-          - If you were given a multi-step task and this comment clarifies/modifies one step, apply the clarification AND still complete the other steps
+          **Your task:** This comment is your focus. What the user says here takes priority.
+          - If you were given a multi-step task and this comment clarifies/modifies one step, apply the clarification and still complete the other steps
           - If the user asks a new question, answer that question — don't summarize prior work
           - If the user requests a specific change, make that change
           - Check your memory file for context on what's already been discussed/decided
@@ -99,7 +99,7 @@ module Brainiac
           You are in the existing worktree for this card. If you've already addressed what's being asked in a previous session, reply confirming it's done.
 
           **Response destination: Post your response as a comment on Fizzy card #{{CARD_NUMBER}}.**
-          Do NOT post comments on the GitHub PR — this conversation is happening on the card.
+          Don't post comments on the GitHub PR — this conversation is happening on the card.
         PROMPT
 
         FOLLOWUP_NO_WORKTREE = <<~PROMPT
@@ -110,8 +110,8 @@ module Brainiac
           {{COMMENT_BODY}}
           """
 
-          **Your task:** This comment is your PRIMARY focus. What the user says HERE takes priority.
-          - If you were given a multi-step task and this comment clarifies/modifies one step, apply the clarification AND still complete the other steps
+          **Your task:** This comment is your focus. What the user says here takes priority.
+          - If you were given a multi-step task and this comment clarifies/modifies one step, apply the clarification and still complete the other steps
           - If the user asks a new question, answer that question — don't summarize prior work
           - If the user requests a specific change, make that change
           - Check your memory file for context on what's already been discussed/decided
@@ -147,7 +147,7 @@ module Brainiac
           **Response destination: Post your response as a comment on Fizzy card #{{CARD_NUMBER}}.**
           Anything you only print to stdout is never seen.
 
-          **IMPORTANT: Do NOT @mention any other agents in your response.**
+          Don't @mention any other agents in your response: a mention dispatches that agent, and review requests like this one can loop.
         PROMPT
 
         SUMMARIZE_WORK = <<~'PROMPT'
@@ -157,7 +157,7 @@ module Brainiac
           **Response destination: Post your response as a comment on Fizzy card #{{CARD_NUMBER}}.**
           Include what you did. Keep it concise — this is a summary, not a full report.
 
-          **MANDATORY: Always end your comment with all three of the following:**
+          **End your comment with all three of the following:**
           - The branch name
           - A link to the PR
           - A link to the live deployed ephemeral environment (or "Not deployed" if the card wasn't deployed)
@@ -258,7 +258,7 @@ module Brainiac
           3. The system will automatically create Fizzy steps from your task breakdown
 
           ### Important
-          - You are READ-ONLY during planning — no code changes, no commits
+          - Planning is read-only — no code changes, no commits
           - Focus on understanding the problem, not solving it yet
           - The plan should be detailed enough that any agent could execute it
           - Task titles should be clear and actionable (they become Fizzy step names)
