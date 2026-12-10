@@ -79,7 +79,7 @@ module Brainiac
               history_context = <<~HISTORY
 
                 ## Recent Comment History (for reference)
-                These are the last few comments on the card. Your PRIMARY focus is the triggering comment above,
+                These are the last few comments on the card. Your focus is the triggering comment above,
                 but you can reference this history if needed for context.
 
                 #{card_comments}
