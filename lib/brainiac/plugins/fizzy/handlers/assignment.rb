@@ -165,7 +165,7 @@ def dispatch_assigned_card(card_number:, card_internal_id:, title:, tags:, branc
   # Resolve custom PR target (for epic branch workflows)
   pr_target = resolve_pr_target(repo_path: project_config["repo_path"], card_number: card_number, project_key: project_key)
   template_vars["PR_TARGET_INSTRUCTION"] = if pr_target
-                                             "**IMPORTANT: Open the PR targeting the `#{pr_target}` branch " \
+                                             "**Open the PR targeting the `#{pr_target}` branch " \
                                                "(not main).** Use: `gh pr create --base #{pr_target}`"
                                            else
                                              ""
