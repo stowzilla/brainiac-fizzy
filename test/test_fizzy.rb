@@ -16,9 +16,9 @@ class TestFizzyPlugin < Minitest::Test
     assert_includes Brainiac::Plugins::Fizzy::Prompts::CHANNEL, "Fizzy"
   end
 
-  def test_prompts_pre_post_check_defined
-    assert_kind_of String, Brainiac::Plugins::Fizzy::Prompts::PRE_POST_CHECK
-    assert_includes Brainiac::Plugins::Fizzy::Prompts::PRE_POST_CHECK, "fizzy card show"
+  def test_prompts_card_edited_defined
+    assert_kind_of String, Brainiac::Plugins::Fizzy::Prompts::CARD_EDITED
+    assert_includes Brainiac::Plugins::Fizzy::Prompts::CARD_EDITED, "{{CARD_AFTER}}"
   end
 
   def test_prompts_card_assigned_defined

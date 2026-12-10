@@ -52,6 +52,7 @@ module Brainiac
           def prefetch_card_context(card_number, repo_path:, agent_name: nil)
             env = fizzy_env_for(agent_name || AI_AGENT_NAME)
             card_details = fetch_card_details(card_number, repo_path: repo_path, env: env)
+            CardEdits.remember(card_number, agent_name, card_details)
             card_comments = fetch_card_comments(card_number, repo_path: repo_path, env: env)
 
             context = ""
@@ -68,6 +69,7 @@ module Brainiac
           def prefetch_followup_context(card_number, repo_path:, agent_name: nil)
             env = fizzy_env_for(agent_name || AI_AGENT_NAME)
             card_details = fetch_card_details(card_number, repo_path: repo_path, env: env)
+            CardEdits.remember(card_number, agent_name, card_details)
             # Fewer comments for follow-ups — agent has memory from prior sessions
             card_comments = fetch_card_comments(card_number, repo_path: repo_path, env: env, limit: 5)
 

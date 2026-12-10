@@ -17,6 +17,7 @@ require_relative "fizzy/handlers/deploy"
 require_relative "fizzy/handlers/card_index"
 require_relative "fizzy/handlers/deployments"
 require_relative "fizzy/handlers/summarize"
+require_relative "fizzy/handlers/card_edits"
 
 module Brainiac
   module Plugins
@@ -30,9 +31,7 @@ module Brainiac
           Brainiac::Plugins::Fizzy::Config.load!
 
           # Register channel prompt
-          Brainiac.register_channel_prompt(:fizzy,
-                                           Brainiac::Plugins::Fizzy::Prompts::CHANNEL,
-                                           pre_post_check: Brainiac::Plugins::Fizzy::Prompts::PRE_POST_CHECK)
+          Brainiac.register_channel_prompt(:fizzy, Brainiac::Plugins::Fizzy::Prompts::CHANNEL)
 
           # Register lifecycle hooks
           Brainiac::Plugins::Fizzy::Hooks.register_all!
