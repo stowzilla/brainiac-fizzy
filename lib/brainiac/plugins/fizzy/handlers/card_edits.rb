@@ -45,9 +45,11 @@ module Brainiac
             # snapshot alone so the edit is picked up when that session ends.
             return false if session_active?("card-#{card_number}")
 
-            remember(card_number, agent_name, after)
             LOG.info "[Fizzy] Card ##{card_number} was edited during #{agent_name}'s session — dispatching follow-up" if defined?(LOG)
-            dispatch_followup(ctx, work_item, before: before, after: after)
+            # Only mark the edit as seen once the follow-up is actually running.
+            return false unless dispatch_followup(ctx, work_item, before: before, after: after)
+
+            remember(card_number, agent_name, after)
             true
           rescue StandardError => e
             LOG.error "[Fizzy] Card edit check failed for card ##{card_number}: #{e.message}" if defined?(LOG)
@@ -114,10 +116,11 @@ module Brainiac
                                                         board_key: ctx[:source_context]&.dig(:board_key),
                                                         skip_card_edit_check: true, skip_summarize_redispatch: true },
                                       skip_column_move: true)
-            return unless pid
+            return nil unless pid
 
             register_session("card-#{card_number}", pid, log_file: log_file, supersede_key: "card-#{card_number}",
                                                          agent_name: agent_name, title: title)
+            pid
           end
 
           # A resumed session already has the core and channel instructions, so it only gets

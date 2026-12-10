@@ -681,11 +681,25 @@ def handle_session_conflict(ctx, card_key, card_number, work_dir)
   nil
 end
 
+# How long a queued human follow-up waits for the running session before it is dropped.
+# wait_for_session? gives up after SESSION_WAIT_MAX (10 minutes), which is shorter than many
+# sessions, and agents are no longer told to re-read the card's comments before posting, so
+# this queue is what delivers a comment made mid-session.
+QUEUED_FOLLOWUP_MAX_WAIT = 6 * 60 * 60
+
+def wait_for_queued_turn?(card_key, max_wait: QUEUED_FOLLOWUP_MAX_WAIT)
+  deadline = Time.now + max_wait
+  until wait_for_session?(card_key)
+    return false if Time.now >= deadline
+  end
+  true
+end
+
 def queue_followup(ctx, card_key, card_number, work_dir)
   react_to_comment(card_number, ctx.comment_id, ctx.project_config, ctx.agent_name, "👍", chdir: work_dir)
 
   Thread.new do
-    unless wait_for_session?(card_key)
+    unless wait_for_queued_turn?(card_key)
       LOG.warn "Giving up on queued follow-up for card #{card_number || ctx.card_internal_id}"
       next
     end

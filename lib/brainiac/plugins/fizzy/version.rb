@@ -3,7 +3,7 @@
 module Brainiac
   module Plugins
     module Fizzy
-      VERSION = "0.0.46"
+      VERSION = "0.0.48"
     end
   end
 end
