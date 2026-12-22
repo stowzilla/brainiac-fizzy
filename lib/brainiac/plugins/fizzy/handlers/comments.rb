@@ -17,7 +17,7 @@ CommentContext = Struct.new(
   :mentioned_agent, :agent_name, :is_cross_agent_mention,
   :project_config, :project_key, :card_number, :worktree,
   :model, :effort, :deploy_intent, :cli_provider_override,
-  :comment_vars, :card_tags, :worktree_override, :fresh,
+  :comment_vars, :card_tags, :card_tags_live, :worktree_override, :fresh,
   :board_key, :profile, :explicit_model,
   keyword_init: true
 )
@@ -106,7 +106,7 @@ def build_comment_context(eventable:, plain_text:, tags:, card_internal_id:, car
   deploy_intent = tags[:deploy_intent]
   LOG.info "[Deploy] Detected [deploy#{":#{deploy_intent}" unless deploy_intent == :auto}] tag on card #{card_internal_id}" if deploy_intent
 
-  card_tags = eventable.dig("card", "tags") || []
+  card_tags, card_tags_live = comment_card_tags(eventable, card_info, project_config, agent_name)
   clean_text = tags[:clean_text]
 
   branch = card_info["branch"] if card_info.is_a?(Hash)
@@ -152,6 +152,7 @@ def build_comment_context(eventable:, plain_text:, tags:, card_internal_id:, car
     deploy_intent: deploy_intent,
     cli_provider_override: effective_cli,
     card_tags: card_tags,
+    card_tags_live: card_tags_live,
     worktree_override: resolve_worktree_override(tags, project_config),
     fresh: tags[:fresh],
     profile: effective_profile,
@@ -161,6 +162,19 @@ def build_comment_context(eventable:, plain_text:, tags:, card_internal_id:, car
       "COMMENT_BODY" => clean_text
     }
   )
+end
+
+# The card's tags as they are now, for a comment's dispatch: [tags, live?].
+#
+# Fizzy sends no webhook when a tag is added or removed, and a comment's payload carries
+# no usable tags, so a chip put on the card after assignment (cli:claude, a model, an
+# effort, a profile) was never seen: the follow-up ran on the first run's provider.
+# Reads the card once; a failed read falls back to whatever the payload has.
+def comment_card_tags(eventable, card_info, project_config, agent_name)
+  payload_tags = eventable.dig("card", "tags") || []
+  card_number = (card_info["number"] if card_info.is_a?(Hash)) || eventable.dig("card", "number")
+  live = fetch_card_tags(card_number, repo_path: project_config["repo_path"], env: fizzy_env_for(agent_name || AI_AGENT_NAME))
+  live ? [live, true] : [payload_tags, false]
 end
 
 # Resolve a [model] tag against the CLI provider that will actually run this comment
@@ -577,8 +591,7 @@ end
 
 # Dispatch a follow-up comment to the agent.
 def dispatch_followup_comment(ctx, card_key:, card_number:, work_dir:)
-  card_tags = ctx.eventable.dig("card", "tags") || []
-  effort = detect_effort(ctx.project_config, tags: card_tags, text: ctx.plain_text)
+  card_tags = ctx.card_tags || []
 
   is_worktree = work_dir != ctx.project_config["repo_path"]
   should_resume = is_worktree && !ctx.fresh && resume_viable?(
@@ -601,7 +614,7 @@ def dispatch_followup_comment(ctx, card_key:, card_number:, work_dir:)
   pid, log_file = run_agent(prompt,
                             project_config: ctx.project_config, chdir: work_dir,
                             log_name: "followup-#{card_number || ctx.card_internal_id}",
-                            model: ctx.model, effort: effort, agent_name: ctx.agent_name,
+                            model: ctx.model, effort: ctx.effort, agent_name: ctx.agent_name,
                             card_number: card_number, comment_id: ctx.comment_id,
                             source: :fizzy, cli_provider: ctx.cli_provider_override, resume: should_resume,
                             profile: ctx.profile, explicit_model: ctx.explicit_model,

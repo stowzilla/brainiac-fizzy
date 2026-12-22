@@ -105,6 +105,14 @@ module Brainiac
             tag_names(tags).include?(name.to_s.downcase)
           end
 
+          # A crashed run did nothing, so the next comment on the card must not be dropped
+          # as "too soon after the last one" (the usual next comment is the retry).
+          def clear_comment_cooldown(card_number, agent_name)
+            return unless defined?(LAST_COMMENT_TIMES) && card_number && agent_name
+
+            LAST_COMMENT_TIMES.delete("card-#{card_number}-#{agent_name.to_s.downcase}")
+          end
+
           # Live tags from `fizzy card show`. Returns nil on failure so callers
           # can fall back to webhook payload tags. Fizzy has no tag-added webhook;
           # comment payloads may omit or stale-cache tags, so this is the source of truth.

@@ -291,7 +291,7 @@ def ensure_ephemeral_env_for_comment(ctx, card_number, worktree)
   maybe_create_ephemeral_belt_env(
     worktree_path: worktree, card_number: card_number, project_key: ctx.project_key,
     tags: ctx.card_tags, repo_path: ctx.project_config["repo_path"],
-    agent_name: ctx.agent_name, fetch_live_tags: true
+    agent_name: ctx.agent_name, fetch_live_tags: !ctx.card_tags_live
   )
 end
 

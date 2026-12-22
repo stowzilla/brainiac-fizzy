@@ -97,6 +97,7 @@ module Brainiac
               run_cmd("fizzy", "comment", "create", "--card", card_number.to_s, "--body", body,
                       chdir: repo_path, env: env)
               LOG.info "[Fizzy] Posted crash comment on card ##{card_number}" if defined?(LOG)
+              Helpers.clear_comment_cooldown(card_number, ctx[:agent_name])
 
               :fizzy # Signal that we handled this source
             rescue StandardError => e
