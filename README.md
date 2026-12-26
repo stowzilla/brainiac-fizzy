@@ -68,6 +68,7 @@ brainiac fizzy board assign <project> <board-key> Assign a project to a board
 brainiac fizzy board columns <board-key>          Refresh a board's columns from Fizzy
 brainiac fizzy board webhook <board-key> [url]    Create/replace the webhook and save its secret
 brainiac fizzy env setup <card-number>            Deploy an ephemeral Belt env for an already-worked card
+brainiac fizzy deployed [<project>]              Close the project's UAT cards after a prod deploy (e.g. `belt deploy prod`); project defaults to the current directory's
 ```
 
 ## Configuration
